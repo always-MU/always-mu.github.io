@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>HORIZON kayıt aktarma</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#06191d;color:#e9ece4;font:17px/1.5 system-ui,sans-serif}
+main{max-width:420px;padding:28px 22px;text-align:center}h1{color:#ffe08a;font-size:24px;margin:0 0 10px}
+a{display:block;margin-top:22px;padding:16px;border-radius:14px;background:linear-gradient(#f3d58a,#b98a35);color:#1b1407;font-weight:700;text-decoration:none}a[hidden]{display:none}small{display:block;margin-top:18px;opacity:.7}</style></head>
+<body><main><h1 id="b">📦 Kayıtlar hazırlanıyor…</h1><div id="m"></div><a id="g" hidden>🪖 HORIZON'a gönder</a><small>Buradaki oyun ve kayıtlar silinmez.</small></main>
+<script>
+(async()=>{
+const $=id=>document.getElementById(id),yaz=(b,m)=>{$('b').textContent=b;$('m').textContent=m};
+const q=new URLSearchParams(location.hash.slice(1)),n=q.get('n')||'',p=q.get('p')||'';
+// Yalnızca HORIZON uygulamaları ve uygulamanın verdiği tek kullanımlık numara
+if(!/^[\w-]{22}$/.test(n)||!['io.github.always_mu.horizon','io.github.always_mu.horizon.deneme'].includes(p))
+  return yaz('📦 HORIZON kayıt aktarma','Bu sayfayı uygulamadan aç: Ayarlar → Eski oyundan kayıt aktar.');
+const K=['horizon1','horizon-saves','horizon-stats','horizon-rec','horizon-prof','horizon-set','horizon-dmu','horizon-id','horizon-name','horizon-room'],o={};
+K.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)o[k]=v});
+if(!Object.keys(o).length)return yaz('🤔 Kayıt bulunamadı','Bu tarayıcıda HORIZON kaydı yok. Eski oyunu Google ile oynadıysan yeni uygulamada Google ile girmen yeterli.');
+if(!window.CompressionStream)return yaz('⚠ Chrome eski','Play Store\'dan Chrome\'u güncelleyip tekrar dene.');
+const paket=async()=>{const b=new Uint8Array(await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+let l=[];try{l=JSON.parse(o['horizon-saves']||'[]')}catch(e){}
+const hepsi=l.length;let d=await paket();
+// Android tek seferde sınırlı veri taşır: sığmazsa en eski kayıtlar dışarıda kalır
+l.sort((a,b)=>b.t-a.t);while(d.length>300000&&l.length){l.pop();o['horizon-saves']=JSON.stringify(l);d=await paket()}
+if(d.length>300000)return yaz('⚠ Kayıt çok büyük','Eski oyunda Google ile giriş yap, sonra yeni uygulamada aynı hesapla gir. Kayıtların bulutla gelir.');
+const say=l.length+(o.horizon1?1:0);
+yaz('✅ Hazır',(say?say+' savaş, ayarların ve istatistiklerin':'Ayarların ve istatistiklerin')+' gönderilmeye hazır.'+(l.length<hepsi?' Sığmayan '+(hepsi-l.length)+' eski kayıt için Google girişini kullan.':''));
+$('g').href='intent://aktar#Intent;scheme=horizonoyun;package='+p+';S.n='+n+';S.d='+d+';end';$('g').hidden=false;
+})();
+</script></body></html>
